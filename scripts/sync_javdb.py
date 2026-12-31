@@ -18,6 +18,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data", "movies.json")
 SUBCHK = os.path.join(ROOT, "data", "subtitle-checked.json")
+SUBS = os.path.join(ROOT, "data", "subtitles.json")
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36")
@@ -239,6 +240,25 @@ def candidate_ids():
     return ids
 
 
+def sync_subtitle_index(data):
+    """把 movies.json 里已有字幕的番号合并进 subtitles.json，供前端「中文」筛选使用"""
+    try:
+        old = json.load(open(SUBS, encoding="utf-8"))
+    except Exception:
+        old = {}
+    codes = {(c or "").upper() for c in (old.get("codes") or []) if c}
+    for it in data.get("items") or []:
+        code = (it.get("code") or "").upper()
+        if code and (it.get("subtitle") or "").strip():
+            codes.add(code)
+    out = sorted(codes)
+    old["codes"] = out
+    old["count"] = len(out)
+    json.dump(old, open(SUBS, "w", encoding="utf-8"),
+              ensure_ascii=False, separators=(",", ":"))
+    log("字幕索引已更新:", len(out))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
@@ -356,6 +376,7 @@ def main():
     n["ok"] = True
     json.dump(data, open(DATA, "w", encoding="utf-8"),
               ensure_ascii=False, separators=(",", ":"))
+    sync_subtitle_index(data)
     log("已写入，总条数:", len(data["items"]))
     log("SYNC_STATUS=ok candidates=%d added=%d filled=%d" % (len(ids), len(added), filled))
     return 0
