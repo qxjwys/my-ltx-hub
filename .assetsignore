@@ -3,6 +3,8 @@
 functions
 scripts
 node_modules
+.wrangler
+.dev.vars
 wrangler.toml
 package.json
 bun.lock
